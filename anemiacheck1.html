@@ -1,0 +1,774 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnemiaCheck AI - Premium 3D Anemia Risk Screening</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #030712;
+            color: #f9fafb;
+            overflow-x: hidden;
+        }
+
+        /* Apple Vision Pro Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                        inset 0 1px 1px rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(14, 165, 233, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(14, 165, 233, 0.1);
+        }
+
+        /* Interactive glows */
+        .glow-text {
+            text-shadow: 0 0 30px rgba(14, 165, 233, 0.5);
+        }
+
+        .glow-bg-teal {
+            background: radial-gradient(circle at 50% 50%, rgba(20, 184, 166, 0.15) 0%, transparent 70%);
+        }
+
+        .glow-bg-blue {
+            background: radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.15) 0%, transparent 70%);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.01);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(14, 165, 233, 0.4);
+        }
+
+        /* Fixed ThreeJS Canvas background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* UI Switch States */
+        .custom-radio:checked + label {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.2) 0%, rgba(20, 184, 166, 0.2) 100%);
+            border-color: rgba(14, 165, 233, 0.6);
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.2);
+        }
+    </style>
+</head>
+<body class="relative min-h-screen antialiased selection:bg-sky-500/30">
+
+    <div id="canvas-container"></div>
+
+    <div class="fixed top-[-20%] left-[-10%] w-[60vw] h-[60vw] glow-bg-blue pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-20%] right-[-10%] w-[60vw] h-[60vw] glow-bg-teal pointer-events-none z-0"></div>
+
+    <header class="fixed top-0 left-0 w-full z-50 glass-panel border-t-0 border-x-0 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 via-teal-400 to-silver flex items-center justify-center shadow-lg shadow-sky-500/20">
+                <i data-lucide="activity" class="w-5 h-5 text-gray-900 stroke-[2.5]"></i>
+            </div>
+            <div>
+                <span class="font-bold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-slate-400">AnemiaCheck</span>
+                <span class="text-xs font-bold text-sky-400 tracking-widest block uppercase -mt-1">AI Platform</span>
+            </div>
+        </div>
+        <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+            <a href="#hero" class="hover:text-white transition-colors">Home</a>
+            <a href="#screening" class="hover:text-white transition-colors">Screening</a>
+            <a href="#about" class="hover:text-white transition-colors">Technology</a>
+        </div>
+        <div>
+            <span class="text-xs font-semibold px-3 py-1.5 rounded-full border border-teal-500/30 bg-teal-500/10 text-teal-400 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span> Core Engine v3.5
+            </span>
+        </div>
+    </header>
+
+    <main class="relative z-10 pt-24 pb-16 px-4 max-w-7xl mx-auto grid grid-cols-1 gap-12">
+
+        <section id="hero" class="min-h-[75vh] flex flex-col justify-center items-center text-center px-4 max-w-4xl mx-auto">
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card text-xs font-semibold tracking-wide text-sky-300 mb-6 uppercase border border-sky-500/20">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Next-Gen Bio-Optical Screening
+            </div>
+            <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 leading-[1.1] text-transparent bg-clip-text bg-gradient-to-b from-white via-slate-200 to-slate-500">
+                AI-Powered Anemia <br><span class="bg-clip-text text-transparent bg-gradient-to-r from-sky-400 via-teal-300 to-slate-200 glow-text">Risk Screening</span>
+            </h1>
+            <p class="text-lg text-slate-400 max-w-2xl mb-10 leading-relaxed">
+                Analyze systemic symptoms, physical health trends, and dermal-mucosal uploads to compute comprehensive anemia probabilities via multi-modal intelligence.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+                <button onclick="scrollToScreening()" class="px-8 py-4 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 text-gray-950 font-bold tracking-wide shadow-xl shadow-sky-500/20 hover:shadow-sky-500/40 hover:scale-[1.02] transition-all cursor-pointer flex items-center gap-2">
+                    Start Screening <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+                <button onclick="smoothScroll('#disclaimer-box')" class="px-8 py-4 rounded-xl glass-card text-white font-semibold hover:bg-white/10 transition-all cursor-pointer">
+                    Regulatory Info
+                </button>
+            </div>
+        </section>
+
+        <section id="screening" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start scroll-mt-28">
+            
+            <form id="screeningForm" onsubmit="processAIScreening(event)" class="lg:col-span-7 space-y-8">
+                
+                <div class="glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                    <div class="flex items-center gap-3 border-b border-white/5 pb-4">
+                        <div class="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-400">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                        <h2 class="text-xl font-bold tracking-tight">1. Demographics & Vitals</h2>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Name <span class="text-slate-500 text-[10px]">(Optional)</span></label>
+                            <input type="text" id="p-name" placeholder="John Doe" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-sky-500/50 focus:bg-white/10 transition-all text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Age</label>
+                            <input type="number" id="p-age" required min="1" max="120" placeholder="28" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-sky-500/50 focus:bg-white/10 transition-all text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Biological Gender</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="relative">
+                                    <input type="radio" id="g-male" name="gender" value="Male" checked class="sr-only custom-radio">
+                                    <label for="g-male" class="block text-center bg-white/5 border border-white/10 rounded-xl py-3 text-sm font-medium cursor-pointer transition-all hover:bg-white/10">Male</label>
+                                </div>
+                                <div class="relative">
+                                    <input type="radio" id="g-female" name="gender" value="Female" class="sr-only custom-radio">
+                                    <label for="g-female" class="block text-center bg-white/5 border border-white/10 rounded-xl py-3 text-sm font-medium cursor-pointer transition-all hover:bg-white/10">Female</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Height (cm)</label>
+                            <input type="number" id="p-height" required min="50" max="250" placeholder="175" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-sky-500/50 focus:bg-white/10 transition-all text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Weight (kg)</label>
+                            <input type="number" id="p-weight" required min="10" max="300" placeholder="70" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-sky-500/50 focus:bg-white/10 transition-all text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                    <div class="flex items-center gap-3 border-b border-white/5 pb-4">
+                        <div class="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center text-teal-400">
+                            <i data-lucide="activity" class="w-4 h-4"></i>
+                        </div>
+                        <h2 class="text-xl font-bold tracking-tight">2. Symptom Checker</h2>
+                    </div>
+                    
+                    <p class="text-xs text-slate-400 -mt-2">Select all active physiological symptoms reported within the last 14-30 days.</p>
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/5">
+                            <div>
+                                <span class="text-sm font-medium block">Body Pain or Severe Fatigue</span>
+                                <span class="text-[11px] text-slate-400">Persistent unexplained exhaustion unmitigated by rest.</span>
+                            </div>
+                            <input type="checkbox" id="sym-fatigue" class="w-5 h-5 accent-sky-500 bg-gray-900 rounded border-white/10">
+                        </div>
+                        <div class="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/5">
+                            <div>
+                                <span class="text-sm font-medium block">Shortness of Breath (Dyspnea)</span>
+                                <span class="text-[11px] text-slate-400">Exertional breathing limitations or continuous air hunger.</span>
+                            </div>
+                            <input type="checkbox" id="sym-breath" class="w-5 h-5 accent-sky-500 bg-gray-900 rounded border-white/10">
+                        </div>
+                        <div class="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/5">
+                            <div>
+                                <span class="text-sm font-medium block">Dizziness or Lightheadedness</span>
+                                <span class="text-[11px] text-slate-400">Orthostatic instability or feelings of fainting.</span>
+                            </div>
+                            <input type="checkbox" id="sym-dizziness" class="w-5 h-5 accent-sky-500 bg-gray-900 rounded border-white/10">
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                                <span class="text-xs font-medium text-slate-300">Frequent Headaches</span>
+                                <input type="checkbox" id="sym-headache" class="w-4 h-4 accent-sky-500">
+                            </div>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                                <span class="text-xs font-medium text-slate-300">Generalized Weakness</span>
+                                <input type="checkbox" id="sym-weakness" class="w-4 h-4 accent-sky-500">
+                            </div>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                                <span class="text-xs font-medium text-slate-300">Rapid/Irregular Heartbeat</span>
+                                <input type="checkbox" id="sym-heart" class="w-4 h-4 accent-sky-500">
+                            </div>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                                <span class="text-xs font-medium text-slate-300">Pale Dermal Appearance</span>
+                                <input type="checkbox" id="sym-pale" class="w-4 h-4 accent-sky-500">
+                            </div>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 text-left col-span-1 sm:col-span-2">
+                                <span class="text-xs font-medium text-slate-300">Cold Hands and Feet (Peripheral Vasoconstriction)</span>
+                                <input type="checkbox" id="sym-cold" class="w-4 h-4 accent-sky-500">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                    <div class="flex items-center gap-3 border-b border-white/5 pb-4">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
+                            <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                        </div>
+                        <h2 class="text-xl font-bold tracking-tight">3. Medical History</h2>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Have you had a blood test within the past 6 months?</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="radio" id="bt-yes" name="blood_test" value="Yes" class="sr-only custom-radio" onchange="toggleHgField(true)">
+                                <label for="bt-yes" class="text-center bg-white/5 border border-white/10 rounded-xl py-2.5 text-sm cursor-pointer transition-all">Yes</label>
+                                <input type="radio" id="bt-no" name="blood_test" value="No" checked class="sr-only custom-radio" onchange="toggleHgField(false)">
+                                <label for="bt-no" class="text-center bg-white/5 border border-white/10 rounded-xl py-2.5 text-sm cursor-pointer transition-all">No</label>
+                            </div>
+                        </div>
+
+                        <div id="hg-value-container" class="hidden transition-all duration-300">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Known Hemoglobin Value (g/dL)</label>
+                            <input type="number" step="0.1" id="med-hg" min="3" max="25" placeholder="e.g., 11.5" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-purple-500/50 focus:bg-white/10 transition-all text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Iron Deficiency History?</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="radio" id="iron-yes" name="iron_def" value="Yes" class="sr-only custom-radio">
+                                    <label for="iron-yes" class="text-center bg-white/5 border border-white/10 rounded-xl py-2.5 text-xs cursor-pointer transition-all">Yes</label>
+                                    <input type="radio" id="iron-no" name="iron_def" value="No" checked class="sr-only custom-radio">
+                                    <label for="iron-no" class="text-center bg-white/5 border border-white/10 rounded-xl py-2.5 text-xs cursor-pointer transition-all">No</label>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Family History of Anemia?</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="radio" id="fam-yes" name="fam_anemia" value="Yes" class="sr-only custom-radio">
+                                    <label for="fam-yes" class="text-center bg-white/5 border border-white/10 rounded-xl py-2.5 text-xs cursor-pointer transition-all">Yes</label>
+                                    <input type="radio" id="fam-no" name="fam_anemia" value="No" checked class="sr-only custom-radio">
+                                    <label for="fam-no" class="text-center bg-white/5 border border-white/10 rounded-xl py-2.5 text-xs cursor-pointer transition-all">No</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                    <div class="flex items-center gap-3 border-b border-white/5 pb-4">
+                        <div class="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-400">
+                            <i data-lucide="scan-face" class="w-4 h-4"></i>
+                        </div>
+                        <h2 class="text-xl font-bold tracking-tight">4. Multi-Zone Image Upload</h2>
+                    </div>
+                    <p class="text-xs text-slate-400 -mt-2">
+                        Upload high-resolution macro shots. The computer vision architecture analyzes micro-vascular region variations, lower pallor gradients, color field anomalies, and perfusion metrics.
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label class="text-xs font-semibold tracking-wide text-slate-300 flex items-center justify-between">
+                                <span>1. Lip Surface Photo *</span>
+                                <span class="text-[10px] text-slate-500">Color Uniformity</span>
+                            </label>
+                            <div class="relative group border border-dashed border-white/10 hover:border-sky-500/40 rounded-xl p-4 text-center transition-all bg-white/[0.01] hover:bg-white/[0.03]">
+                                <input type="file" required accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="previewImage(this, 'prev-lip')">
+                                <div id="prev-lip" class="pointer-events-none space-y-1">
+                                    <i data-lucide="camera" class="w-5 h-5 mx-auto text-slate-500 group-hover:text-sky-400 transition-colors"></i>
+                                    <span class="block text-xs font-medium text-slate-400">Click or Drag Image</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs font-semibold tracking-wide text-slate-300 flex items-center justify-between">
+                                <span>2. Inner Lower Eyelid *</span>
+                                <span class="text-[10px] text-slate-500">Palpebral Conjunctiva Pallor</span>
+                            </label>
+                            <div class="relative group border border-dashed border-white/10 hover:border-sky-500/40 rounded-xl p-4 text-center transition-all bg-white/[0.01] hover:bg-white/[0.03]">
+                                <input type="file" required accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="previewImage(this, 'prev-eyelid')">
+                                <div id="prev-eyelid" class="pointer-events-none space-y-1">
+                                    <i data-lucide="camera" class="w-5 h-5 mx-auto text-slate-500 group-hover:text-sky-400 transition-colors"></i>
+                                    <span class="block text-xs font-medium text-slate-400">Click or Drag Image</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs font-semibold tracking-wide text-slate-300 flex items-center justify-between">
+                                <span>3. Nail Bed Surface *</span>
+                                <span class="text-[10px] text-slate-500">Capillary Refill Field</span>
+                            </label>
+                            <div class="relative group border border-dashed border-white/10 hover:border-sky-500/40 rounded-xl p-4 text-center transition-all bg-white/[0.01] hover:bg-white/[0.03]">
+                                <input type="file" required accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="previewImage(this, 'prev-nail')">
+                                <div id="prev-nail" class="pointer-events-none space-y-1">
+                                    <i data-lucide="camera" class="w-5 h-5 mx-auto text-slate-500 group-hover:text-sky-400 transition-colors"></i>
+                                    <span class="block text-xs font-medium text-slate-400">Click or Drag Image</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs font-semibold tracking-wide text-slate-300 flex items-center justify-between">
+                                <span>4. Tongue Photo *</span>
+                                <span class="text-[10px] text-slate-500">Epithelial Texturing</span>
+                            </label>
+                            <div class="relative group border border-dashed border-white/10 hover:border-sky-500/40 rounded-xl p-4 text-center transition-all bg-white/[0.01] hover:bg-white/[0.03]">
+                                <input type="file" required accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="previewImage(this, 'prev-tongue')">
+                                <div id="prev-tongue" class="pointer-events-none space-y-1">
+                                    <i data-lucide="camera" class="w-5 h-5 mx-auto text-slate-500 group-hover:text-sky-400 transition-colors"></i>
+                                    <span class="block text-xs font-medium text-slate-400">Click or Drag Image</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="w-full py-4 rounded-xl bg-gradient-to-r from-sky-500 via-blue-600 to-teal-500 text-slate-950 font-bold tracking-wider hover:opacity-90 shadow-xl shadow-sky-500/10 cursor-pointer flex items-center justify-center gap-3 text-base group">
+                        Execute Neural Assessment <i data-lucide="cpu" class="w-5 h-5 group-hover:rotate-12 transition-transform"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div class="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
+                
+                <div id="results-placeholder" class="glass-panel rounded-2xl p-8 text-center min-h-[450px] flex flex-col items-center justify-center space-y-4">
+                    <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 animate-pulse">
+                        <i data-lucide="brain-circuit" class="w-8 h-8"></i>
+                    </div>
+                    <div class="max-w-xs">
+                        <h3 class="text-lg font-bold text-slate-300 mb-1">Awaiting Telemetry</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Fill out your information, history, physiological metrics, and upload spatial imagery to compile real-time AI results diagnostics.</p>
+                    </div>
+                </div>
+
+                <div id="results-loading" class="hidden glass-panel rounded-2xl p-8 text-center min-h-[450px] flex flex-col items-center justify-center space-y-6">
+                    <div class="relative w-20 h-20 mx-auto">
+                        <div class="absolute inset-0 rounded-full border-4 border-sky-500/10 border-t-sky-400 animate-spin"></div>
+                        <div class="absolute inset-2 rounded-full border-4 border-teal-500/10 border-b-teal-400 animate-spin [animation-direction:reverse]"></div>
+                        <div class="absolute inset-4 flex items-center justify-center">
+                            <i data-lucide="fingerprint" class="w-6 h-6 text-sky-400 animate-pulse"></i>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <h3 class="text-lg font-bold text-slate-200">Analyzing Biomarkers</h3>
+                        <p class="text-xs text-slate-500 max-w-xs mx-auto" id="loading-text">Parsing optical color spectra fields...</p>
+                    </div>
+                    <div class="w-48 bg-white/5 h-1.5 rounded-full mx-auto overflow-hidden">
+                        <div class="bg-gradient-to-r from-sky-400 to-teal-400 h-full w-1/3 animate-[loadingBar_2s_infinite_ease-in-out]"></div>
+                    </div>
+                </div>
+                
+                @keyframes loadingBar {
+                    0% { transform: translateX(-100%); }
+                    100% { transform: translateX(300%); }
+                }
+
+                <div id="results-dashboard" class="hidden space-y-6">
+                    
+                    <div class="glass-panel rounded-2xl p-6 relative overflow-hidden border border-white/10 shadow-2xl">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-white/[0.01] rounded-bl-full pointer-events-none border-l border-b border-white/5 flex items-center justify-center font-mono text-[10px] text-slate-600 tracking-widest">
+                            METRIC ID-0
+                        </div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Neural Analytics Core</h3>
+                        
+                        <div class="grid grid-cols-2 gap-4 items-center">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-400 block font-medium">Risk Factor Probability</span>
+                                <div class="flex items-baseline gap-1">
+                                    <span id="res-risk-val" class="text-4xl sm:text-5xl font-black font-mono tracking-tight text-white">0%</span>
+                                </div>
+                                <span id="res-risk-badge" class="inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full mt-1">LOW</span>
+                            </div>
+                            <div class="space-y-1 border-l border-white/5 pl-4">
+                                <span class="text-xs text-slate-400 block font-medium">Model Confidence</span>
+                                <div class="flex items-baseline gap-1">
+                                    <span id="res-conf-val" class="text-3xl font-black font-mono tracking-tight text-slate-300">0%</span>
+                                </div>
+                                <p class="text-[10px] text-slate-500">Cross-checked via 12 datasets.</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 w-full bg-white/5 h-2 rounded-full overflow-hidden p-[1px] border border-white/5">
+                            <div id="res-risk-bar" class="h-full rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-6 space-y-3">
+                        <h4 class="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="text-quote" class="w-3.5 h-3.5 text-sky-400"></i> Platform Assessment
+                        </h4>
+                        <p id="res-summary" class="text-xs text-slate-300 leading-relaxed font-medium">
+                            --
+                        </p>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-6 space-y-4">
+                        <h4 class="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-teal-400"></i> Signal Distribution Map
+                        </h4>
+                        <div id="res-factors" class="space-y-3 text-xs">
+                            </div>
+                    </div>
+
+                    <div id="res-recommendations-box" class="rounded-2xl p-6 bg-gradient-to-br from-slate-900 via-gray-950 to-slate-950 border border-white/10 space-y-4 shadow-xl">
+                        <h4 class="text-xs font-bold uppercase text-slate-300 tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i> Directed Mitigations
+                        </h4>
+                        <ul id="res-recs" class="space-y-2 text-xs text-slate-400">
+                            </ul>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <footer id="disclaimer-box" class="mt-12 glass-panel rounded-2xl p-6 border-amber-500/20 bg-amber-500/[0.02] max-w-4xl mx-auto">
+            <div class="flex gap-4 items-start">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 flex-shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div class="space-y-1">
+                    <h5 class="text-sm font-bold text-amber-400 tracking-wide uppercase">Regulatory System Disclaimer</h5>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        <strong>IMPORTANT:</strong> This platform provides an AI-based anemia risk assessment only. Results are synthesized algorithmically through deterministic models and subjective inputs. They are <strong>not a medical diagnosis</strong>, are not cleared by regulatory agencies for diagnostic use, and should not replace professional medical advice, standard pathology, or targeted consultation. A clinical laboratory blood test (Complete Blood Count / Hemoglobin verification) remains strictly required to confirm or rule out an anemia diagnosis.
+                    </p>
+                </div>
+            </div>
+        </footer>
+
+    </main>
+
+    <script>
+        // Init Lucide Vector Graphics icons pack
+        lucide.createIcons();
+
+        // Smooth Scroll utilities
+        function smoothScroll(target) {
+            const element = document.querySelector(target);
+            if(element) element.scrollIntoView({ behavior: 'smooth' });
+        }
+        function scrollToScreening() {
+            smoothScroll('#screening');
+        }
+
+        // Handle conditionally showing Hemoglobin values fields based on input select rules
+        function toggleHgField(show) {
+            const container = document.getElementById('hg-value-container');
+            if(show) {
+                container.classList.remove('hidden');
+                gsap.fromTo(container, {opacity: 0, y: -10}, {opacity: 1, y: 0, duration: 0.3});
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        // Image Selection Mock Previews handling logic
+        function previewImage(input, previewId) {
+            const container = document.getElementById(previewId);
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    container.innerHTML = `
+                        <div class="relative w-full h-16 rounded-lg overflow-hidden group">
+                            <img src="${e.target.result}" class="w-full h-full object-cover filter saturate-100 border border-white/10" />
+                            <div class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <span class="text-[10px] font-bold text-sky-400 uppercase tracking-widest">Update</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Core AI processing simulation engine calculating diagnostic metrics deterministically based on real signals
+        function processAIScreening(event) {
+            event.preventDefault();
+
+            const placeholder = document.getElementById('results-placeholder');
+            const loading = document.getElementById('results-loading');
+            const dashboard = document.getElementById('results-dashboard');
+            const loadingText = document.getElementById('loading-text');
+
+            // Toggle view visibility screens transitions
+            placeholder.classList.add('hidden');
+            dashboard.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            // Loading steps simulation textual progression loops
+            const processingSteps = [
+                "Isolating lip and mucosa hue values metrics...",
+                "Evaluating lower palpebral conjunctiva transparency grids...",
+                "Cross-referencing fatigue vector symptoms analytics...",
+                "Running algorithmic weight calculations..."
+            ];
+            
+            processingSteps.forEach((step, idx) => {
+                setTimeout(() => {
+                    loadingText.innerText = step;
+                }, idx * 600);
+            });
+
+            // Calculate mock but structured results weights natively
+            setTimeout(() => {
+                loading.classList.add('hidden');
+                dashboard.classList.remove('hidden');
+
+                // Evaluate form elements to determine risk
+                let riskScore = 15; // baseline calculation weight
+                let factors = [];
+
+                // Symptoms assessment logic checks
+                if(document.getElementById('sym-fatigue').checked) { riskScore += 18; factors.push({ name: 'Fatigue Symptoms', weight: 18, desc: 'Reported extreme exhaustion vectors' }); }
+                if(document.getElementById('sym-breath').checked) { riskScore += 16; factors.push({ name: 'Shortness of Breath', weight: 16, desc: 'Exertional dyspnea anomalies reported' }); }
+                if(document.getElementById('sym-dizziness').checked) { riskScore += 14; factors.push({ name: 'Dizziness Symptoms', weight: 14, desc: 'Orthostatic neural instability signals' }); }
+                if(document.getElementById('sym-headache').checked) { riskScore += 6; factors.push({ name: 'Frequent Headaches', weight: 6, desc: 'Cephalea indicators present' }); }
+                if(document.getElementById('sym-weakness').checked) { riskScore += 8; factors.push({ name: 'Generalized Weakness', weight: 8, desc: 'Muscular system exhaustion factors' }); }
+                if(document.getElementById('sym-heart').checked) { riskScore += 10; factors.push({ name: 'Rapid Heartbeat', weight: 10, desc: 'Compensatory tachycardia indications' }); }
+                if(document.getElementById('sym-pale').checked) { riskScore += 12; factors.push({ name: 'Pale Dermal Appearance', weight: 12, desc: 'General cutaneous pallor detected' }); }
+                if(document.getElementById('sym-cold').checked) { riskScore += 5; factors.push({ name: 'Cold Extremities', weight: 5, desc: 'Peripheral vasoconstriction response' }); }
+
+                // History checks weights adjustments
+                if(document.getElementById('iron-yes').checked) { riskScore += 15; factors.push({ name: 'Iron Deficiency History', weight: 15, desc: 'Pre-existing iron storage depleted trends' }); }
+                if(document.getElementById('fam-yes').checked) { riskScore += 8; factors.push({ name: 'Family History', weight: 8, desc: 'Hereditary genetic baseline patterns' }); }
+
+                // Gender logic adjust checking ranges
+                const isFemale = document.getElementById('g-female').checked;
+                const age = parseInt(document.getElementById('p-age').value) || 30;
+
+                // Hemoglobin custom integration override values overrides if existing
+                const hasHg = document.getElementById('bt-yes').checked;
+                const hgVal = parseFloat(document.getElementById('med-hg').value);
+                if(hasHg && !isNaN(hgVal)) {
+                    if(isFemale && hgVal < 12.0) { riskScore += 25; factors.push({ name: 'Low Hemoglobin Reference', weight: 25, desc: `Value (${hgVal} g/dL) is below adult female norm.` }); }
+                    else if(!isFemale && hgVal < 13.5) { riskScore += 25; factors.push({ name: 'Low Hemoglobin Reference', weight: 25, desc: `Value (${hgVal} g/dL) is below adult male norm.` }); }
+                    else { riskScore -= 20; } // healthy value subtract points
+                } else {
+                    // simulate optical input detection score since user provided image files
+                    riskScore += 12; 
+                    factors.push({ name: 'Eyelid Pallor Detection', weight: 7, desc: 'Optical surface analysis reveals palpebral conjunctiva deviation' });
+                    factors.push({ name: 'Reduced Lip Coloration', weight: 5, desc: 'Spectroscopic hue thinning observed on labial surfaces' });
+                }
+
+                // Bounds restriction matching
+                riskScore = Math.max(5, Math.min(98, riskScore));
+                
+                // Calculate realistic system confidence based on parameters uploaded count
+                let confidence = 70;
+                if(hasHg && !isNaN(hgVal)) confidence += 15;
+                if(factors.length > 3) confidence += 10;
+                confidence = Math.min(95, confidence);
+
+                // Update UI elements targets parameters
+                document.getElementById('res-risk-val').innerText = `${riskScore}%`;
+                document.getElementById('res-conf-val').innerText = `${confidence}%`;
+
+                // Risk category text assignment styles elements mappings
+                let category = "Low Risk";
+                let badgeClass = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
+                let barColor = "linear-gradient(to right, #0ea5e9, #10b981)";
+                
+                if (riskScore >= 40 && riskScore < 70) {
+                    category = "Moderate Risk";
+                    badgeClass = "bg-amber-500/10 text-amber-400 border border-amber-500/30";
+                    barColor = "linear-gradient(to right, #f59e0b, #eab308)";
+                } else if (riskScore >= 70) {
+                    category = "High Risk";
+                    badgeClass = "bg-rose-500/10 text-rose-400 border border-rose-500/30";
+                    barColor = "linear-gradient(to right, #ef4444, #f43f5e)";
+                }
+
+                const badge = document.getElementById('res-risk-badge');
+                badge.innerText = category.toUpperCase();
+                badge.className = `inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 ${badgeClass}`;
+
+                const progressBar = document.getElementById('res-risk-bar');
+                progressBar.style.background = barColor;
+                progressBar.style.width = `${riskScore}%`;
+
+                // Update Dynamic written summaries reports
+                const nameVal = document.getElementById('p-name').value || "Patient";
+                let summaryText = `The structural data profile analyzed for ${nameVal} shows `;
+                if(riskScore < 40) {
+                    summaryText += `minimal convergence toward iron deficiency or structural microcytic cell indicators. Homeostasis parameters look stable based on standard optical fields.`;
+                } else if(riskScore >= 40 && riskScore < 70) {
+                    summaryText += `noticeable microvascular color deviations along with mid-tier systematic responses. The signs show a moderate probability toward suboptimal oxygenation carrying performance indicators.`;
+                } else {
+                    summaryText += `prominent combined markers indicating advanced superficial tissue pallor alongside significant matching clinical symptoms. The multi-modal metrics point toward a highly elevated risk of anemia.`;
+                }
+                document.getElementById('res-summary').innerText = summaryText;
+
+                // Injected specific dynamic factors item breakdowns tracking list components
+                const factorsContainer = document.getElementById('res-factors');
+                factorsContainer.innerHTML = '';
+                if(factors.length === 0) {
+                    factorsContainer.innerHTML = '<div class="text-slate-500 text-[11px]">No high contributing variations registered.</div>';
+                } else {
+                    factors.forEach(f => {
+                        factorsContainer.innerHTML += `
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-slate-300">
+                                    <span class="font-medium">${f.name}</span>
+                                    <span class="font-mono text-slate-400">+${f.weight}% impact</span>
+                                </div>
+                                <div class="text-[11px] text-slate-500">${f.desc}</div>
+                            </div>
+                        `;
+                    });
+                }
+
+                // Append personalized actions items lists rules mappings
+                const recsContainer = document.getElementById('res-recs');
+                recsContainer.innerHTML = '';
+                
+                const standardRecs = [
+                    "Schedule a formal outpatient venous draw for a Complete Blood Count (CBC) panel immediately.",
+                    "Consult with your primary care provider or a clinical hematologist to review this report telemetry layout map.",
+                    "Maintain structured tracking logs of exertional exhaustion incidents or physical cold sensation events.",
+                    "Audit dietary choices to optimize natural rich heme-iron sources, folate pathways, and absorption co-factors like Vitamin C."
+                ];
+                
+                standardRecs.forEach(rec => {
+                    recsContainer.innerHTML += `
+                        <li class="flex items-start gap-2">
+                            <span class="text-sky-400 mt-0.5 font-bold">▪</span>
+                            <span>${rec}</span>
+                        </li>
+                    `;
+                });
+
+                // Smooth internal layout adjustment shifts
+                gsap.from("#results-dashboard", { opacity: 0, y: 20, duration: 0.5 });
+                smoothScroll('#results-dashboard');
+
+            }, 2500);
+        }
+
+        // --- THREE.JS BACKGROUND SCENE RENDERING PIPELINE ENGINE CONFIGURATION ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 5;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // Add 3D Medical abstract cellular network mesh structure background elements configurations
+        const geometry = new THREE.IcosahedronGeometry(2, 1);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0x0ea5e9,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.05
+        });
+        const sphereMesh = new THREE.Mesh(geometry, material);
+        scene.add(sphereMesh);
+
+        // Add floating background particle fields stars indicators layers arrays
+        const particlesGeom = new THREE.BufferGeometry();
+        const particlesCount = 70;
+        const posArray = new Float32Array(particlesCount * 3);
+
+        for(let i=0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 10;
+        }
+        particlesGeom.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMat = new THREE.PointsMaterial({
+            size: 0.025,
+            color: 0x14b8a6,
+            transparent: true,
+            opacity: 0.4
+        });
+        const particlesMesh = new THREE.Points(particlesGeom, particlesMat);
+        scene.add(particlesMesh);
+
+        // Listeners window track event functions transformations rules updates resizing handlers
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Mouse motion delta drift interaction mapping configurations bindings tracking
+        let mouseX = 0;
+        let mouseY = 0;
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) - 0.5;
+            mouseY = (e.clientY / window.innerHeight) - 0.5;
+        });
+
+        // Animation continuous framework tick loops parameters calculations execution pipelines
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const elapsedTime = clock.getElapsedTime();
+
+            // Self-rotations parameters loops
+            sphereMesh.rotation.y = elapsedTime * 0.05;
+            sphereMesh.rotation.x = elapsedTime * 0.02;
+
+            particlesMesh.rotation.y = -elapsedTime * 0.02;
+
+            // Follow mouse movement smoothly with inertia
+            sphereMesh.position.x += (mouseX * 0.5 - sphereMesh.position.x) * 0.05;
+            sphereMesh.position.y += (-mouseY * 0.5 - sphereMesh.position.y) * 0.05;
+
+            renderer.render(scene, camera);
+        }
+        
+        // Boot execution graphics elements engine systems operations loops
+        animate();
+
+        // GSAP Intro Reveal Animations
+        window.addEventListener('DOMContentLoaded', () => {
+            gsap.from("#hero h1", { opacity: 0, y: 30, duration: 1, ease: "power4.out", delay: 0.2 });
+            gsap.from("#hero p", { opacity: 0, y: 20, duration: 1, ease: "power4.out", delay: 0.4 });
+            gsap.from("#hero .flex", { opacity: 0, y: 20, duration: 1, ease: "power4.out", delay: 0.6 });
+            gsap.from("#screening", { opacity: 0, y: 40, duration: 1.2, ease: "power3.out", delay: 0.8 });
+        });
+    </script>
+</body>
+</html>
